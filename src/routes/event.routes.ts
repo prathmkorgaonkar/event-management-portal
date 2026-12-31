@@ -10,7 +10,7 @@ const router = Router();
 // PUBLIC ROUTES
 router.get("/", EventController.getPublishedEvents);
 
-// ADMIN ROUTES - Register before /:id
+// ADMIN ROUTES 
 router.get("/admin", authenticate, authorizeAdmin, EventController.getAdminEvents);
 
 router.get("/admin/:id", authenticate, authorizeAdmin, EventController.getAdminEventById);
@@ -21,7 +21,7 @@ router.delete("/:id/permanent", authenticate, authorizeAdmin, EventController.pe
 
 router.delete("/:id", authenticate, authorizeAdmin, EventController.softDelete);
 
-// PUBLIC EVENT DETAILS - Keep this after /admin routes
+// PUBLIC EVENT DETAILS
 router.get("/:id", EventController.getPublicEventById);
 
 export default router;

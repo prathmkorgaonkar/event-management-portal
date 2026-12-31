@@ -67,7 +67,6 @@ export class EventRepository {
             .getMany();
     };
 
-
     static findAdminEvents = async (status: "published" | "unpublished" | undefined, search: string | undefined, page: number, limit: number) => {
         const repository = AppDataSource.getRepository(Events);
 
@@ -103,7 +102,6 @@ export class EventRepository {
         return query.getManyAndCount();
     };
 
-
     static findEventById = async (eventId: string): Promise<Events | null> => {
         return AppDataSource.getRepository(Events).findOne({
             where: { id: eventId },
@@ -121,7 +119,6 @@ export class EventRepository {
     static permanentlyDeleteEvent = async (eventId: string): Promise<void> => {
         await AppDataSource.getRepository(Events).delete(eventId);
     };
-
 
     static findPublicEventById = async (eventId: string): Promise<Events | null> => {
         return AppDataSource.getRepository(Events)
@@ -142,6 +139,18 @@ export class EventRepository {
             .leftJoinAndSelect("event.user", "user")
             .where("event.id = :eventId", { eventId })
             .andWhere("event.deleted_at IS NULL")
+            .getOne();
+    };
+
+    static findDuplicateEvent = async (manager: EntityManager, title: string, userId: string, categoryId: string): Promise<Events | null> => {
+        return manager
+            .getRepository(Events)
+            .createQueryBuilder("event")
+            .innerJoin("event.user", "user")
+            .innerJoin("event.category", "category")
+            .where("LOWER(event.title) = LOWER(:title)", { title })
+            .andWhere("user.id = :userId", { userId })
+            .andWhere("category.id = :categoryId", { categoryId })
             .getOne();
     };
 

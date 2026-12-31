@@ -57,6 +57,11 @@ const errorMap: Record<string, { status: number; message: string }> = {
     EVENT_NOT_FOUND: {
         status: 404,
         message: "Event not found"
+    },
+
+    EVENT_ALREADY_EXISTS: {
+        status: 409,
+        message: "An event with this title already exists in this category."
     }
 };
 

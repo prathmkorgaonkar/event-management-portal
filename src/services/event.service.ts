@@ -15,9 +15,7 @@ export class EventService {
 
     static createEvent = async (data: CreateEventInput, userId: string, files: UploadedEventFile[]) => {
         // 1. Validate category
-        const category = await EventRepository.findCategoryById(
-            data.categoryId
-        );
+        const category = await EventRepository.findCategoryById(data.categoryId);
 
         if (!category) {
             throw new Error("CATEGORY_NOT_FOUND");
@@ -38,10 +36,24 @@ export class EventService {
 
         // 4. Save event and media in one transaction
         return AppDataSource.transaction(async (manager) => {
+
+            // 4.1 Check for duplicate event
+            const existingEvent = await EventRepository.findDuplicateEvent(
+                manager,
+                data.title.trim(),
+                userId,
+                category.id
+            );
+
+            if (existingEvent) {
+                throw new Error("EVENT_ALREADY_EXISTS");
+            }
+
+            // 4.2 Create event
             const event = await EventRepository.createEvent(
                 manager,
                 {
-                    title: data.title,
+                    title: data.title.trim(),
                     description: data.description,
                     category,
                     userId,
@@ -49,11 +61,8 @@ export class EventService {
                 }
             );
 
-            const media = await EventRepository.createEventMedia(
-                manager,
-                event,
-                mediaFiles
-            );
+            // 4.3 Save media
+            const media = await EventRepository.createEventMedia(manager, event, mediaFiles);
 
             return {
                 id: event.id,

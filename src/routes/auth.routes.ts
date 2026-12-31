@@ -22,6 +22,6 @@ router.post("/login", loginLimiter, AuthController.login);
 
 router.post("/logout", authenticate, AuthController.logout);
 
-router.get("/me", authenticate, AuthController.me);
+router.get("/profile", authenticate, AuthController.profile);
 
 export default router;

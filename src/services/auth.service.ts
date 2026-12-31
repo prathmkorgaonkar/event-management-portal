@@ -99,7 +99,8 @@ export class AuthService {
         }
 
         // Do not expose previous session IDs in the API response.
-        const { ...response } = result;
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        const { previousSessionIds: _previousSessionIds, ...response } = result;
 
         return response;
 

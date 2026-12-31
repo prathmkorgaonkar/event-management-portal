@@ -50,7 +50,7 @@ export class AuthController {
         }
     };
 
-    static me = async (req: Request, res: Response) => {
+    static profile = async (req: Request, res: Response) => {
         return res.status(200).json({
             success: true,
             data: req.auth
