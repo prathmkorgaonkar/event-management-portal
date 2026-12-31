@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Multi Browser Login Test</title>
+</head>
+
+<body>
+    <h2>Event Management - Login Test</h2>
+
+    <input id="username" value="admin" placeholder="Username">
+    <br><br>
+
+    <input id="password" type="password" placeholder="Password">
+    <br><br>
+
+    <button onclick="login()">Login</button>
+    <button onclick="checkSession()">Check Session</button>
+    <button onclick="logout()">Logout</button>
+
+    <h3 id="status">Not logged in</h3>
+
+    <script src="http://localhost:5000/socket.io/socket.io.js"></script>
+    <script>
+        const API = "http://localhost:5000";
+
+        let token = null;
+        let socket = null;
+
+        async function login() {
+            const response = await fetch(
+                `${API}/api/auth/login`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        username: document.getElementById("username").value,
+                        password: document.getElementById("password").value
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.message);
+                return;
+            }
+
+            token = result.data.token;
+
+            document.getElementById("status").innerText = "Login successful. Connecting to Socket.IO...";
+
+            // Connect browser using its own JWT.
+            if (socket) {
+                socket.disconnect();
+            }
+
+            socket = io(API, {
+                auth: {
+                    token: token
+                }
+            });
+
+            socket.on("connect", () => {
+                document.getElementById("status").innerText = "Logged in. Real-time connection established.";
+            });
+
+            socket.on("connect_error", (error) => {
+                document.getElementById("status").innerText = "Socket connection failed: " + error.message;
+            });
+
+            // Listen for forced logout.
+            socket.on("force_logout", (data) => {
+
+                token = null;
+
+                socket.disconnect();
+                socket = null;
+
+                document.getElementById("status").innerText = data.message + " You have been logged out.";
+
+                alert(data.message);
+            });
+        }
+
+        async function checkSession() {
+            if (!token) {
+                alert("Please login first");
+                return;
+            }
+
+            const response = await fetch(
+                `${API}/api/auth/me`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            const result = await response.json();
+
+            document.getElementById("status").innerText =
+                response.ok
+                    ? "Session is active"
+                    : "Session invalidated: " + result.message;
+        }
+
+        async function logout() {
+            if (!token) return;
+
+            const response = await fetch(
+                `${API}/api/auth/logout`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            const result = await response.json();
+
+            token = null;
+
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+
+            document.getElementById("status").innerText = result.message;
+        }
+    </script>
+</body>
+
+</html>
